@@ -1,7 +1,7 @@
 ---
 title: "ghwatch"
-description: ""
-date: "2026-11-19T15:37:23Z"
+description: "Watch your GitHub PRs' CI and comments from the terminal."
+date: "2026-11-23T14:22:48Z"
 weight: 3
 github_url: "https://github.com/clobrano/ghwatch"
 stars: 0
@@ -37,9 +37,10 @@ The keys you need day to day:
 | `j` / `k` | next / previous thread or job |
 | `v` | switch between the PR's comments and its checks |
 | `enter` | open the selected comment, or job, in the browser |
+| `r` / `R` | reply in a comment thread / resolve it |
 | `o` | open the PR in the browser |
 | `a` / `d` | add / remove a PR |
-| `?` | all the other keys |
+| `?` | all the other keys, and (`tab`) what the icons mean |
 | `q` | quit |
 
 The footer always shows the main keys. [docs/tui.md](https://github.com/clobrano/ghwatch/blob/main/docs/tui.md) describes

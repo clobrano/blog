@@ -1,6 +1,6 @@
 ---
 title: "wui"
-description: ""
+description: "A fast, keyboard-driven terminal UI for Taskwarrior, with a web GUI and REST API for your browser and phone."
 date: "2026-11-21T12:01:23Z"
 weight: 6
 github_url: "https://github.com/clobrano/wui"

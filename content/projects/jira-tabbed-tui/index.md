@@ -1,6 +1,6 @@
 ---
 title: "jira-tabbed-tui"
-description: ""
+description: "A fast, keyboard-driven Jira TUI: one tab per JQL query."
 date: "2026-11-16T15:52:19Z"
 weight: 1
 github_url: "https://github.com/clobrano/jira-tabbed-tui"

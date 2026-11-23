@@ -1,7 +1,7 @@
 ---
 title: "cc-watch"
-description: ""
-date: "2026-11-21T11:58:25Z"
+description: "A tmux dashboard for your coding agents: see which are running, waiting or done, get notified when a turn ends, and jump straight to the one that needs you."
+date: "2026-11-23T16:11:24Z"
 weight: 2
 github_url: "https://github.com/clobrano/cc-watch"
 stars: 0
@@ -22,8 +22,10 @@ is hard to tell which one is still thinking, which one is waiting for your input
 and which one has quit. `cc-watch` polls tmux, classifies every agent pane, and
 lets you jump straight to the one that needs you.
 
+![cc-watch: the dashboard, a bell on a session, and the tmux status line](https://raw.githubusercontent.com/clobrano/cc-watch/main/demo/cc-watch.gif)
+
 ```
-  cc-watch  15:04:05
+  cc-watch  15:04:05   5 agents · 1 running
 
     SESSION                   STATE      LAST PROMPT
     ──────────────────────────────────────────────────────────────────────────
@@ -48,7 +50,12 @@ every session, keeps the ones running a configured agent (`claude`, `codex`,
 `gemini`, `opencode` and `pi` by default), and inspects each of them:
 
 - the pane title, via `tmux display-message -p '#{pane_title}'`
-- the last 80 lines of output, via `tmux capture-pane -p`
+- the last 80 lines of output, via `tmux capture-pane -p -e` (the colours are kept
+  only for the [preview](#usage); everything else reads the plain text)
+
+Panes are tracked by their tmux pane id (`%12`), which stays the same for the life
+of the pane, so renaming a session or moving a window only relabels its row: its
+state and its [bell](#notifications) carry over.
 
 ### Finding the agent behind its process name
 
@@ -94,8 +101,8 @@ From those two signals it derives a state:
 | --------- | ------ | ---------------------------------------------------------------------------- |
 | `...`     | grey   | Pane seen for the first time; held until enough output has been observed to classify |
 | `running` | yellow | The agent is working — a braille spinner in the pane title, or output still changing |
-| `waiting` | green  | The agent is sitting at its input and nothing has changed for 5 seconds. Two shapes are recognised: the box Gemini CLI and older Claude Code builds draw around the input, and the bare marker line Codex and newer Claude Code builds use instead |
-| `idle`    | yellow | Output has been unchanged for 5 seconds with no input on screen               |
+| `waiting` | blue   | The agent is sitting at its input and nothing has changed for 5 seconds. Three shapes are recognised: the box Gemini CLI and older Claude Code builds draw around the input, the bare marker line Codex and newer Claude Code builds use instead, and the editor pi draws between two rules |
+| `idle`    | grey   | Output has been unchanged for 5 seconds with no input on screen               |
 | `error`   | red    | The tail of the pane is a bare shell prompt — the agent exited                |
 | `unknown` | grey   | The pane is empty                                                            |
 
@@ -113,7 +120,7 @@ moved on means the agent is working. A spinner frozen by a crashed agent does
 not, and neither does braille that is part of the output.
 
 Each row is marked with the agent running in it — `CL` for Claude Code, `CX` for
-Codex, `GM` for Gemini CLI, `OC` for opencode — so a screen of mixed sessions
+Codex, `GM` for Gemini CLI, `OC` for opencode, `PI` for pi — so a screen of mixed sessions
 stays readable. The mark rides at the front of the session column rather than
 taking a column of its own, so it costs the `LAST PROMPT` text nothing. An agent
 with no mark of its own is marked with its uppercased initial, and `agent_icons`
@@ -187,8 +194,11 @@ Or build from a clone:
 ```sh
 git clone https://github.com/clobrano/cc-watch
 cd cc-watch
-go build -o cc-watch .
+make            # builds ./cc-watch; `make install` puts it in $GOBIN instead
 ```
+
+`make help` lists the other targets: `test`, `demo` (records the README's
+animation, see [Recording the demo](#recording-the-demo)) and `clean`.
 
 ## Usage
 
@@ -199,7 +209,7 @@ cc-watch
 | Key             | Action                    |
 | --------------- | ------------------------- |
 | `↑` / `↓`       | Move the selection        |
-| `↵` (Enter)     | Attach to the selected pane's session |
+| `↵` (Enter)     | Jump to the selected pane |
 | `b`             | Turn the [bell](#notifications) on or off for the selected session |
 | `p`             | Show or hide the preview  |
 | `q` / `Ctrl-C`  | Quit                      |
@@ -256,7 +266,8 @@ Each turn sends one notification. Turning the bell on for a session that has bee
 waiting for a while does not send one; the next finished turn does.
 
 Until you get to it, the session is flagged in the dashboard: the mark turns
-into a bold `◆`.
+into a bold yellow `◆`, and the same mark shows in the
+[tmux status line](#tmux-status-bar).
 
 ```
 ◇   CL api                    running    add rate limiting to the /search endpoint
@@ -270,7 +281,8 @@ answered it from elsewhere, or when you turn its bell off.
 
 The bell belongs to the daemon, not the dashboard, so the notification arrives
 whether or not a dashboard is open. Bells last as long as the daemon and the
-pane: restarting the daemon, or closing the pane, turns them off.
+pane: restarting the daemon, or closing the pane, turns them off. Renaming the
+session does not.
 
 ### Icons
 
@@ -315,7 +327,7 @@ the failure to `daemon.log`.
 ## tmux status bar
 
 While it runs, the cc-watch daemon publishes a compact strip of every agent it has found to
-the tmux user option `@cc_watch_agents` — one number per agent, coloured by the
+the tmux user option `@cc_watch_agents` — one mark per agent, coloured by the
 same states as the dashboard. It is nothing but an option until you reference it,
 so add it wherever you want in your `.tmux.conf`:
 
@@ -326,7 +338,7 @@ set -g  status-right-length 60
 
 `-a` appends rather than replacing, so your existing clock and hostname survive.
 The length bump matters: `status-right-length` defaults to 40 and tmux truncates
-past it silently, so on a busy status line the agent digits are exactly what falls
+past it silently, so on a busy status line the agent marks are exactly what falls
 off the end — which looks like the feature not working. Put it on the left instead
 if you prefer, but raise the limit there too, as `status-left-length` defaults to
 just 10:
@@ -336,23 +348,34 @@ set -ag status-left ' #{@cc_watch_agents}'
 set -g  status-left-length 40
 ```
 
+A label makes it easy to spot among the rest of your status line:
+
+```tmux
+set -ag status-right ' #[fg=colour245]cc-watch#[default] #{@cc_watch_agents}'
+```
+
 Reload with `tmux source-file ~/.tmux.conf`. You do not need to touch
 `status-interval` — cc-watch redraws clients itself when the strip changes.
 
-You then get an at-a-glance indicator from any session:
+You then get an at-a-glance indicator from any session — here through the demo
+at the top, as agents finish, one sends a notification, and it is seen:
+
+![The cc-watch strip in the tmux status line](https://raw.githubusercontent.com/clobrano/cc-watch/main/demo/statusbar.gif)
 
 ```
-                                              AGENTS 1 2 3
-                                                     │ │ └─ green:  waiting on you
-                                                     │ └─── grey:   idle
-                                                     └───── yellow: running
+                                              AGENTS ◇ ◆ ◇ ◇
+                                                     │ │ │ └─ blue:   waiting on you
+                                                     │ │ └─── grey:   idle
+                                                     │ └───── bold yellow: notified, not seen yet
+                                                     └─────── yellow: running
 ```
 
-The numbers are positional over the same sorted list the dashboard renders, so
-agent `2` in the status bar is row 2 in the TUI — the TUI is the legend that tells
-you which session that is. Because they are positional, they renumber whenever an
-agent pane appears or dies: a number is a pointer to a row, not a durable handle
-on a session.
+Every agent gets the empty mark of your [icon set](#icons) (`◇`, or the Nerd
+Font bell outline). One with a [notification](#notifications) you have not seen
+yet gets the full mark instead (`◆`, or the solid bell), in bold yellow whatever
+its state, as in the dashboard, until the dashboard's mark goes too. The marks are in the order the dashboard lists the
+agents, so the dashboard is the legend that tells you which session is which,
+and its header gives the count — `6 agents · 1 running`.
 
 The strip is pushed on each 2-second poll, but the option is only rewritten (and
 clients only redrawn, via `refresh-client -S`) when the rendered string actually
@@ -365,7 +388,7 @@ To check the strip is live while the daemon is running, read the raw option:
 
 ```sh
 $ tmux show-options -gqv @cc_watch_agents
-#[fg=yellow]1 #[fg=green]2#[default]
+#[fg=yellow]◇ #[fg=blue]◇#[default]
 ```
 
 Empty output means either cc-watch is not running or it found no agents.
@@ -409,8 +432,9 @@ second call sees the first daemon and exits.
 
 Dashboards connect to the daemon's socket and receive one JSON snapshot per
 line: the latest one immediately on connect, then a fresh one after every poll.
-The stream is one-way and fans out to every client, so ten open dashboards cost
-tmux no more than one. A dashboard that stops reading is dropped after a few
+The stream fans out to every client, so ten open dashboards cost tmux no more
+than one. The other way, a dashboard sends only the odd command, also one JSON
+object per line: turning a bell on or off, or marking a notification seen. A dashboard that stops reading is dropped after a few
 seconds rather than holding the daemon up. If the daemon goes away underneath a
 dashboard, the dashboard exits with `lost connection to the daemon`.
 
@@ -425,7 +449,7 @@ State lives in `$XDG_RUNTIME_DIR/cc-watch/` (falling back to
 | ------------ | ----------------------------------------------------------------- |
 | `daemon.pid` | The daemon's pid, and the lock file that makes "running" knowable  |
 | `daemon.sock` | The socket dashboards connect to                                  |
-| `daemon.log` | Daemon start/stop lines — the first place to look if `--serve` fails |
+| `daemon.log` | Daemon start/stop lines, the notifier it picked, and any notification that failed to send — the first place to look if `--serve` or notifications fail |
 
 Liveness is an advisory lock (`flock`) on the pid file, not the pid itself. The
 kernel drops the lock when the holder dies, so a daemon that is `SIGKILL`ed leaves
@@ -478,6 +502,13 @@ cc-watch doctor
 
 config:  /home/u/.config/cc-watch/config.json (absent) — built-in defaults
 agents:  claude, codex, gemini, opencode, pi
+notify:  notify-send (try it with --notify-test)
+icons:   unicode
+           unicode  bell on ◇   not seen yet ◆
+           nerd     bell on    not seen yet 
+           ascii    bell on o   not seen yet !
+         Pick a set whose symbols all show above; a box or a blank means
+         the terminal's font lacks them. Set it with "icons" in the config.
 
 PANE                      COMMAND         PID       AGENT
 ------------------------------------------------------------------------
@@ -550,6 +581,22 @@ promptScrollback = 400              // one-off deeper capture, to find the promp
                                     // first seen
 ```
 
+## Recording the demo
+
+The animation at the top is recorded with [VHS](https://github.com/charmbracelet/vhs)
+from `demo/demo.tape`, and the status line close-up is cut out of it by
+`demo/statusbar.sh`. To record both again, with `vhs`, `tmux`, `go` and `ffmpeg`
+installed:
+
+```sh
+make demo
+```
+
+It runs on a private tmux server (`tmux -L cc-watch-demo`) with scripted stand-in
+agents from `demo/bin`, and gives cc-watch its own config and runtime directory,
+so neither your tmux sessions nor your own cc-watch daemon are touched, and no
+desktop notification is sent.
+
 ## License
 
-See the repository for license information.
+[MIT](https://github.com/clobrano/cc-watch/blob/main/LICENSE)
