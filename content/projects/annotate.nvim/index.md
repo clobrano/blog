@@ -1,7 +1,7 @@
 ---
 title: "annotate.nvim"
-description: ""
-date: "2026-11-20T11:24:15Z"
+description: "Annotate code in Neovim and export the notes, with quoted code and source links"
+date: "2026-11-26T18:00:39Z"
 weight: 5
 github_url: "https://github.com/clobrano/annotate.nvim"
 stars: 1
@@ -20,6 +20,8 @@ Leave annotations on exact pieces of code, then hand them to an AI agent as one 
 - Export to the clipboard, a file, or a tmux pane (pasted with bracketed paste, so agent CLIs take it as one input)
 - Works in [gh-review.nvim](https://github.com/gh-tui-tools/gh-review.nvim) diff buffers: the source becomes a GitHub link at the PR commit
 - No dependencies. Neovim 0.9+.
+
+![demo](https://raw.githubusercontent.com/clobrano/annotate.nvim/main/demo/demo.gif)
 
 ## Export format
 
@@ -81,7 +83,7 @@ Map visual-mode keys with a Lua function as above, not with `:`: the function se
 :Annotate [add]          " annotate the selection or the cursor line (:'<,'>Annotate add for a range)
 :Annotate edit           " edit the annotation under the cursor
 :Annotate delete         " delete the annotation under the cursor
-:Annotate list           " all annotations of the project in the quickfix list
+:Annotate list           " all annotations of the project: telescope or fzf-lua when installed, else the quickfix list
 :Annotate export [clipboard|file|tmux]
 :Annotate preview        " show the export in a split
 :Annotate clear          " archive and remove all annotations of the project
@@ -117,6 +119,10 @@ require("annotate").setup({
   },
   popup = { width = 70, height = 6, border = "rounded", submit = "<C-s>", cancel = "q" },
   data_dir = vim.fn.stdpath("data") .. "/annotate",
+  list = {
+    picker = "auto", -- "auto", "quickfix" (or false); "auto" uses telescope or fzf-lua when installed
+  },
+  ephemeral_filetypes = { tmuxreview = true }, -- memory only, never written to disk
   export = {
     header = "## Annotations (%d)", -- or false
     format = nil, -- function(annotation, index) -> string
@@ -169,6 +175,12 @@ resolvers = {
 
 One JSON file per project root in `data_dir`. `:Annotate clear` (and `clear_after_export`) moves it to `data_dir/archive/`.
 
+Buffers whose filetype is in `ephemeral_filetypes` (by default the `tmuxreview`
+pane captures of [tmux-review](https://github.com/clobrano/tmux-review)) are the
+exception: their annotations live only for the Neovim session, nothing is
+read from or written to `data_dir`. Each capture is throwaway, so notes on it
+would only pile up in the store of the shared capture directory.
+
 If an annotation's text can't be found when the buffer opens, it stays where it was and its box says "text not found".
 
 ## Tests
@@ -176,3 +188,14 @@ If an annotation's text can't be found when the buffer opens, it stays where it 
 ```sh
 nvim --headless -u NONE -c "luafile tests/run.lua"
 ```
+
+## Demo
+
+The GIF above is recorded with [VHS](https://github.com/charmbracelet/vhs) from `demo/demo.tape`.
+It runs Neovim with `demo/init.lua` on a copy of `demo/reconcile.go` in a throwaway git repo, so your own annotations are not touched:
+
+```sh
+vhs demo/demo.tape
+```
+
+The `demo` workflow renders it too (on demand, and on pull requests that change `demo/`) and uploads `demo.gif` as an artifact.

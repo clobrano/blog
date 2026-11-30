@@ -1,6 +1,6 @@
 ---
 title: "frontline.nvim"
-description: ""
+description: "Neovim plugin that embeds live Taskwarrior queries in Markdown headers and lets you manage tasks inline"
 date: "2026-11-15T16:32:54Z"
 weight: 4
 github_url: "https://github.com/clobrano/frontline.nvim"
