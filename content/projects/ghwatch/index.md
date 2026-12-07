@@ -1,7 +1,7 @@
 ---
 title: "ghwatch"
 description: "Watch your GitHub PRs' CI and comments from the terminal."
-date: "2026-11-25T11:15:52Z"
+date: "2026-12-03T08:39:11Z"
 weight: 3
 github_url: "https://github.com/clobrano/ghwatch"
 stars: 0
@@ -17,7 +17,7 @@ Watch the CI of your GitHub pull requests from the terminal: one tab per PR,
 every check with its state, and a desktop notification when a job fails.
 Works with GitHub Actions and with external CI such as Prow / OpenShift CI.
 
-![ghwatch demo: a review comment arrives and its thread is read, a job fails, a PR goes through the merge queue and merges](https://raw.githubusercontent.com/clobrano/ghwatch/main/docs/demo.gif)
+![ghwatch demo: a review comment arrives and its thread is read next to the code it is about, a job fails, a PR goes through the merge queue and merges, and a PR shows your review is requested](https://raw.githubusercontent.com/clobrano/ghwatch/main/docs/demo.gif)
 
 ## Quick start
 
@@ -37,12 +37,18 @@ The keys you need day to day:
 | `j` / `k` | next / previous line (thread, job, or a line of a comment) |
 | `J` / `K` | next / previous comment, or group of jobs |
 | `v` | switch between the PR's comments and its checks |
+| `e` | expand a comment thread: the code it is about, then every comment |
 | `enter` | open the selected comment, or job, in the browser |
 | `r` / `R` | reply in a comment thread / resolve it |
 | `o` | open the PR in the browser |
 | `a` / `d` | add / remove a PR |
 | `?` | all the other keys, and (`tab`) what the icons mean |
 | `q` | quit |
+
+Above the lists, each PR has a row per topic, among them `CI` (jobs done, failing,
+running, and the commit they ran on), `comments` (new and unresolved),
+`review` (when your review is requested, and the review you last left),
+and `labels`.
 
 The footer always shows the main keys. [docs/tui.md](https://github.com/clobrano/ghwatch/blob/main/docs/tui.md) describes
 the screen in detail.
