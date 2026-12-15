@@ -1,7 +1,7 @@
 ---
 title: "ghwatch"
 description: "Watch your GitHub PRs' CI and comments from the terminal."
-date: "2026-12-03T08:39:11Z"
+date: "2026-12-11T07:17:21Z"
 weight: 3
 github_url: "https://github.com/clobrano/ghwatch"
 stars: 0

@@ -1,7 +1,7 @@
 ---
 title: "cc-watch"
 description: "A tmux dashboard for your coding agents: see which are running, waiting or done, get notified when a turn ends, and jump straight to the one that needs you."
-date: "2026-11-25T13:10:17Z"
+date: "2026-12-11T07:21:45Z"
 weight: 2
 github_url: "https://github.com/clobrano/cc-watch"
 stars: 0
